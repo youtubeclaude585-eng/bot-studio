@@ -303,12 +303,27 @@ async def on_send_sandbox(callback: CallbackQuery):
     await callback.answer()
 
 
+from aiohttp import web
+
+
+async def start_http_server():
+    app = web.Application()
+    app.router.add_get("/", lambda request: web.Response(text="Bot Studio OK"))
+    runner = web.AppRunner(app)
+    await runner.setup()
+    port = int(os.environ.get("PORT", 10000))
+    site = web.TCPSite(runner, "0.0.0.0", port)
+    await site.start()
+
+
 async def main():
     global pool
+    await start_http_server()
     pool = await asyncpg.create_pool(DATABASE_URL, min_size=1, max_size=5)
     await init_db(pool)
     asyncio.create_task(cleanup_expired_sandboxes())
     await dp.start_polling(main_bot)
+
 
 
 if __name__ == "__main__":
